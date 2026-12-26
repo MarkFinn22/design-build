@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design and build</title>
+<meta name="claude:search" content="A 3D construction game. You describe a plot of land in words, then design and build on it: footings, walls, rooms, roofs, windows, fittings and landscaping. You can replay the build stage by stage and walk through it at any point. Realistic outdoor scenery with mountains, trees and water; touch and mouse controls. Also known as a house builder, home design simulator or architecture sandbox.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
+<link rel="stylesheet" href="src/ui/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the plot"></canvas>
+<div id="loading"><h1>Design and build</h1><p id="loading-text">Laying out the land</p><progress id="loading-bar" max="1" value="0.05"></progress></div>
+<div id="ui" hidden>
+  <header>
+    <div class="group"><button id="undo" class="icon" aria-label="Undo"></button><button id="redo" class="icon" aria-label="Redo"></button></div>
+    <div class="group" id="levels"><button id="level-down" class="icon" aria-label="Go down a level"></button><output id="level-name">Level 1</output><button id="level-up" class="icon" aria-label="Go up a level"></button></div>
+    <div class="group"><button id="cut" aria-pressed="false">Cutaway</button><button id="plan" aria-pressed="false">Plan</button></div>
+    <button id="cost" class="group" aria-label="Cost and programme"></button>
+    <button id="menu" class="group icon" aria-label="Menu"></button>
+  </header>
+  <nav id="tabs" aria-label="Modes"></nav>
+  <section id="tray" aria-live="off"></section>
+  <aside id="sheet" hidden></aside>
+  <div id="hint" role="status"></div>
+  <div id="measure" hidden></div>
+  <div id="walk-ui" hidden><div id="stick" aria-label="Move"><i></i></div><button id="leave">Stop walking</button><p id="walk-hint"></p></div>
+</div>
+<dialog id="dialog"></dialog>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { Tree, TreePreset } from '/node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js';
+
+const CELL = 512;
+const b64 = buf => { const a = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); };
+const renderer = new THREE.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(CELL * 4, CELL * 2, false);
+
+window.bake = async (preset, height, tweak) => {
+  const tree = new Tree(), o = structuredClone(TreePreset[preset]);
+  for (const [k, v] of Object.entries(tweak)) { const path = k.split('.'); let t = o; for (const p of path.slice(0, -1)) t = t[p]; t[path.at(-1)] = v; }
+  tree.loadFromJson(o);
+  await new Promise(r => setTimeout(r, 800));                       // textures are embedded and decode in the background
+  const box = new THREE.Box3().setFromObject(tree), k = height / box.max.y, geo = {};
+  let reach = 0;
+  for (const [name, m] of [['bark', tree.branchesMesh], ['leaf', tree.leavesMesh]]) {
+    const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+    const pos = new Float32Array(p.count * 3), nor = new Int8Array(p.count * 4), uv = new Float32Array(p.count * 2);
+    const mid = height * .62;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) * k, y = p.getY(i) * k, z = p.getZ(i) * k;
+      pos.set([x, y, z], i * 3); reach = Math.max(reach, Math.hypot(x, z));
+      let v = [n.getX(i), n.getY(i), n.getZ(i)];
+      // Leaves are lit as one rounded crown, not as flat cards.
+      if (name === 'leaf') { const c = [x, (y - mid) * .8 + height * .12, z], l = Math.hypot(...c) || 1; v = c.map(q => q / l); }
+      nor.set(v.map(q => Math.round(q * 127)), i * 4); uv.set([u.getX(i), u.getY(i)], i * 2);
+    }
+    geo[name] = { count: p.count, pos: b64(pos), nor: b64(nor), uv: b64(uv), index: b64(new Uint16Array(g.index.array)), indices: g.index.count };
+    if (p.count > 65535) throw new Error('too many vertices');
+  }
+  // Flat colour from eight directions, darkened towards the middle of the crown.
+  const scene = new THREE.Scene(), size = Math.max(height, reach * 2) * 1.02, cam = new THREE.OrthographicCamera(-size / 2, size / 2, size, 0, -60, 60);
+  tree.scale.setScalar(k); scene.add(tree);
+  for (const m of [tree.branchesMesh, tree.leavesMesh]) {
+    const old = m.material;
+    m.material = new THREE.MeshBasicMaterial({ map: old.map, color: old.color, alphaTest: m === tree.leavesMesh ? .4 : 0, side: THREE.DoubleSide });
+    m.material.onBeforeCompile = s => {
+      s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vW; void main() {')
+        .replace('#include <opaque_fragment>', `float r = length((vW - vec3(0., ${(height * .6).toFixed(2)}, 0.)) / vec3(${reach.toFixed(2)}, ${(height * .45).toFixed(2)}, ${reach.toFixed(2)})); outgoingLight *= mix(.45, 1., clamp(r, 0., 1.));\n#include <opaque_fragment>`);
+    };
+  }
+  renderer.setClearColor(0, 0); renderer.setScissorTest(true); renderer.autoClear = false; renderer.clear();
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2; cam.position.set(Math.sin(a), 0, Math.cos(a)); cam.lookAt(0, 0, 0);
+    const x = (i % 4) * CELL, y = (i >> 2) * CELL;
+    renderer.setViewport(x, y, CELL, CELL); renderer.setScissor(x, y, CELL, CELL); renderer.clear(); renderer.render(scene, cam);
+  }
+  return { geo, size, height, reach, atlas: renderer.domElement.toDataURL('image/png').split(',')[1] };
+};
+window.ready = true;
+</script>
