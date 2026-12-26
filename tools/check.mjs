@@ -29,8 +29,8 @@ await Promise.all(names.map(async name => {
     await page.locator('#menu').click(); await press('Start with an empty plot'); assert.equal(await count('walls'), 0);
     await page.locator('#plan').click(); await page.evaluate(() => { const o = window.game.orbit; Object.assign(o.goal, { x: 0, z: 0, dist: 34 }); });
     await press('Room'); if (await page.evaluate(() => !document.querySelector('#tray button[aria-pressed=true]'))) await press('Room');
-    await drag(await at(-4, -3), await at(4, 3)); assert.equal(await count('walls'), 4, 'dragging builds a room'); await shot('room');
-    await press('Done'); await press('Doors and windows'); await press('Door'); const w = await at(0, 3); await (hasTouch ? page.touchscreen.tap(...w) : page.mouse.click(...w)); assert.equal(await count('openings'), 1, 'tapping a wall adds a door');
+    await drag(await at(-4, -3), await at(4, 3)); assert.equal(await count('walls'), 4, 'dragging builds a room'); await press('Done'); assert.ok(await page.evaluate(() => document.getElementById('sheet').hidden), 'a tap straight after a drag counts'); await page.locator('#undo').click(); await page.locator('#redo').click(); await shot('room');
+    await press('Doors and windows'); await press('Door'); const w = await at(0, 3); await (hasTouch ? page.touchscreen.tap(...w) : page.mouse.click(...w)); assert.equal(await count('openings'), 1, 'tapping a wall adds a door');
     await press('Done'); await press('Roof'); await press('Roof the whole building'); assert.equal(await count('roofs'), 1);
     await press('Footings'); await press('Put them under every wall'); assert.equal(await count('footings'), 4);
     await press('Fit out'); await press('Living'); await press('Sofa'); const s = await at(0, 0); await (hasTouch ? page.touchscreen.tap(...s) : page.mouse.click(...s)); assert.equal(await count('items'), 1, 'tapping places furniture');

@@ -126,7 +126,8 @@ function lift(e) {
 }
 canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift); canvas.addEventListener('contextmenu', e => e.preventDefault());
 // A tap can open a panel under the finger. Without this the same tap would also press whatever button lands there.
-canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+// The browser would also treat a drag as a scroll, and swallow the next tap to stop it.
+for (const t of ['touchstart', 'touchmove', 'touchend']) canvas.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (!walking) orbit.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0018)); }, { passive: false });
 
 function finishDraw(a, c) {
