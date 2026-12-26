@@ -29,6 +29,7 @@ node tools/check.mjs phone    # one size: phone, duo, folded, sideways, ipad, de
 | `src/render` | Everything you see: land, sky, trees, materials, indoor light. Uses three.js and WebGL 2. |
 | `src/ui` | Touch, mouse, panels, the design camera and walking. |
 | `assets` | Textures and trees, about 12 MB. |
+| `vendor` | three.js 0.180.0, so the game depends on no other site. |
 | `tools` | The local server, the player check, and the scripts that made the assets. |
 
 A design is a small JSON document (`src/core/building.js`). `construct()` turns it into several thousand pieces, each with the moment it appears on site and, for things like scaffolding, the moment it goes. Replay is only a matter of drawing the pieces that exist at that moment. That is why every design can be replayed without extra work.

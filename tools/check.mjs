@@ -14,7 +14,6 @@ await Promise.all(names.map(async name => {
   const [width, height, hasTouch] = SIZES[name], errors = [];
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch, isMobile: hasTouch, deviceScaleFactor: 1 }), page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/404|fonts/.test(m.text() + m.location().url) && errors.push(m.text()));
-  await page.route('https://cdn.jsdelivr.net/npm/three@0.180.0/**', r => r.fulfill({ path: 'node_modules/three/' + new URL(r.request().url()).pathname.split('three@0.180.0/')[1], contentType: 'text/javascript' }));
   await page.route(/fonts\.g/, r => r.abort());
   // Software rendering is slow, so frames are drawn only when asked for.
   await page.addInitScript(() => { localStorage.setItem('design-build:quality', 'light'); window.__still = true; });
