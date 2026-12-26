@@ -88,7 +88,7 @@ export class Flora {
     const index = await (await get('index.json')).json(), grass = await (await get('grass.json')).json();
     this.kinds = {};
     await Promise.all(Object.entries(index).map(async ([name, info]) => {
-      const buf = await (await get(name + '.bin')).arrayBuffer(), geo = part => {
+      const [packed] = await (await get(name + '.mesh.json')).json(), buf = Uint8Array.from(atob(packed), c => c.charCodeAt(0)).buffer, geo = part => {
         const e = info[part], g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, e.pos, e.count * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, e.nor, e.count * 4), 4, true));
         g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf, e.uv, e.count * 2), 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, e.index, e.indices), 1));

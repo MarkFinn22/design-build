@@ -24,7 +24,7 @@ for (const [name, args] of Object.entries(KINDS)) {
     const g = r.geo[part], e = info[part] = { count: g.count, indices: g.indices };
     for (const k of ['pos', 'nor', 'uv', 'index']) { const b = Buffer.from(g[k], 'base64'), pad = Buffer.alloc((4 - b.length % 4) % 4); e[k] = at; chunks.push(b, pad); at += b.length + pad.length; }
   }
-  await writeFile(`assets/flora/${name}.bin`, Buffer.concat(chunks));
+  await writeFile(`assets/flora/${name}.mesh.json`, JSON.stringify([Buffer.concat(chunks).toString('base64')]));     // JSON, because some hosts will not serve binary files to everyone
   await writeFile(`/tmp/${name}_far.png`, Buffer.from(r.atlas, 'base64'));
   index[name] = info; console.log(name, at, info.bark.indices / 3, info.leaf.indices / 3, r.reach.toFixed(1));
 }

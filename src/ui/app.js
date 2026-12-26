@@ -268,9 +268,18 @@ let lightWait; function light(h, now) { b.plot.hour = h; clearTimeout(lightWait)
 const ASK = `Turn a description of a plot of land into settings for a building game. Reply with only a JSON object with these keys: biome (one of temperate, prairie, alpine, desert, coast, tropical, snow), forest, hills, mountains, cloud (numbers 0 to 1), river, lake, ocean, fences, road (true or false), hour (0 to 24, default 15.8). Respect words such as "no" and "away from". Description: `;
 async function newPlot(text, button) {
   if (!text) return hint('Write a few words about the land first'); button.disabled = true; button.textContent = 'Surveying the land';
-  let plot = describePlot(text);
-  try { const sample = await Promise.race([window.claude?.use?.('sample'), new Promise(r => setTimeout(r, 1500))]); if (sample) plot = cleanPlot(await Promise.race([sample.json(ASK + JSON.stringify(text), { modelTier: 'quick' }), new Promise((_, no) => setTimeout(no, 15000))]), plot); } catch { /* the built-in reader has already understood the main words */ }
-  await new Promise(r => setTimeout(r, 30)); history.push(b); b = { ...b, plot: { ...plot, description: text } }; engine.setPlot(b.plot); refresh(); tray(); orbit.setPlan(false); $('plan').setAttribute('aria-pressed', false); orbit.fly({ x: 0, y: 2, z: 0, dist: 44, pitch: .17, yaw: orbit.goal.yaw });
+  const plot = { ...describePlot(text), description: text };
+  await new Promise(r => setTimeout(r, 30)); history.push(b); b = { ...b, plot }; engine.setPlot(b.plot); refresh(); tray(); refinePlot(text, plot); orbit.setPlan(false); $('plan').setAttribute('aria-pressed', false); orbit.fly({ x: 0, y: 2, z: 0, dist: 44, pitch: .17, yaw: orbit.goal.yaw });
+}
+// The built-in reader knows the common words, and its plot appears at once. Claude, where it is available, then catches the rest.
+async function refinePlot(text, first) {
+  const key = p => JSON.stringify({ ...p, description: '' }, (k, v) => typeof v === 'number' ? Math.round(k === 'hour' ? v / 2 : v * 3) : v), was = key(first);
+  try {
+    const sample = await window.claude?.use?.('sample'); if (!sample) return;
+    const better = { ...cleanPlot(await sample.json(ASK + JSON.stringify(text), { modelTier: 'quick' }), first), description: text };
+    if (b.plot.description !== text || key(b.plot) !== was || key(better) === was) return;     // the player has moved on, or nothing to add
+    b.plot = better; engine.setPlot(better); refresh(); if (mode === 'plot') tray(); hint('Plot adjusted to match your description');
+  } catch { /* the first reading stands */ }
 }
 function home() { orbit.setPlan(false); $('plan').setAttribute('aria-pressed', false); orbit.fly({ x: 1, y: 1.7, z: 1, dist: 29, pitch: .13, yaw: .5, fov: 42 }); }
 

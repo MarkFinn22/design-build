@@ -40,6 +40,8 @@ await Promise.all(names.map(async name => {
     await press('Replay'); await page.evaluate(() => window.game.setProgress(4.7)); await page.locator('#plan').click(); await shot('replay');
     await press('Walk'); const z0 = await page.evaluate(() => { const w = window.game.walker; w.keys.add('KeyW'); for (let i = 0; i < 30; i++) w.update(1 / 30); w.keys.clear(); w.place(window.game.engine.camera); return w.pos[2]; }); assert.ok(z0 < 12); await shot('walk'); await press('Stop walking');
     await press('Plot'); await page.locator('#describe').fill('Clearing in a pine forest beside a lake'); await press('Lay out this plot'); await page.waitForFunction(() => window.game.b.plot.lake, null, { timeout: 30000 }); await shot('plot');
+    await page.evaluate(() => { window.claude = { use: async n => n === 'sample' ? { json: async () => ({ biome: 'snow', river: true, hour: 9, forest: 'lots' }) } : null }; });
+    await page.locator('#describe').fill('Somewhere like Narnia'); await press('Lay out this plot'); await page.waitForFunction(() => window.game.b.plot.biome === 'snow' && window.game.b.plot.river, null, { timeout: 30000 });
     await page.waitForTimeout(500); await page.reload(); await page.waitForFunction('window.game', null, { timeout: 90000 }); assert.equal(await count('walls'), 4, 'the design is still there after a reload');
     assert.deepEqual(errors, []); console.log('ok', name);
   } catch (e) { bad++; console.log('FAILED', name, e.message.slice(0, 900), errors.slice(0, 3)); await page.screenshot({ path: `${out}/${name}-failed.png` }).catch(() => { }); }
